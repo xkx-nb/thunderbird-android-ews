@@ -21,18 +21,36 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup Gradle environment
-        uses: ./.github/actions/setup-gradle
+      - name: Copy CI gradle.properties
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle
+          cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle with persistent build cache
+        uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+        with:
+          cache-disabled: false
+          cache-read-only: false
+          add-job-summary: always
 
       - name: Build full debug APK
         run: |
           ./gradlew :app-thunderbird:assembleFullDebug -Pminify=false --stacktrace
 
       - name: Run new module unit tests
+        if: success()
         run: |
           ./gradlew :mail:protocols:ews:test :library:mail-guard:test
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: thunderbird-full-debug-apk
