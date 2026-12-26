@@ -96,6 +96,18 @@ class EwsClient(
         return decodeBase64(mimeElement.textContent)
     }
 
+    /** Fetches the plain-text body of a message item (used for on-device translation). */
+    fun getTextBody(itemId: String): String? {
+        val body = buildString {
+            append("<m:GetItem>")
+            append("<m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:BodyTypes>Text</t:BodyTypes></m:ItemShape>")
+            append("<m:ItemIds><t:ItemId Id=\"${EwsXml.escape(itemId)}\"/></m:ItemIds>")
+            append("</m:GetItem>")
+        }
+        val response = call(body)
+        return response.firstDescendant("Body")?.textContent?.takeIf { it.isNotBlank() }
+    }
+
     /**
      * Sends a complete MIME message. Exchange accepts the raw message via CreateItem/Message/MimeContent,
      * so features like inline attachments and custom headers are preserved exactly as composed.

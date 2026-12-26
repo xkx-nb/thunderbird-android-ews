@@ -25,6 +25,7 @@ dependencies {
     api(projects.legacy.mailstore)
     api(projects.legacy.message)
     implementation(projects.feature.notification.api)
+    implementation(projects.library.mailGuard)
 
     implementation(projects.plugins.openpgpApiLib.openpgpApi)
     implementation(projects.feature.telemetry.api)

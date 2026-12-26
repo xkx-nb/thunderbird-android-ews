@@ -15,6 +15,11 @@
         >
 
         <action
+            android:id="@+id/action_settingsListScreen_to_mailGuardScreen"
+            app:destination="@id/mailGuardScreen"
+            />
+
+        <action
             android:id="@+id/action_settingsListScreen_to_aboutScreen"
             app:destination="@id/aboutScreen"
             />
@@ -39,6 +44,12 @@
             app:destination="@id/settingsImportScreen"
             />
     </fragment>
+
+    <fragment
+        android:id="@+id/mailGuardScreen"
+        android:name="com.fsck.k9.ui.mailguard.MailGuardFragment"
+        android:label="@string/mail_guard_title"
+        />
 
     <fragment
         android:id="@+id/aboutScreen"

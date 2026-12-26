@@ -45,6 +45,7 @@ import com.fsck.k9.mailstore.AttachmentViewInfo
 import com.fsck.k9.mailstore.MessageViewInfo
 import com.fsck.k9.message.html.DisplayHtml
 import com.fsck.k9.ui.R
+import com.fsck.k9.ui.mailguard.MailGuardPreferences
 import com.fsck.k9.view.MessageWebView
 import com.fsck.k9.view.MessageWebView.OnPageFinishedListener
 import com.fsck.k9.view.WebViewConfigProvider
@@ -54,6 +55,8 @@ import net.thunderbird.core.android.contact.ContactIntentHelper
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
 import net.thunderbird.core.ui.theme.api.FeatureThemeProvider
+import net.thunderbird.mailguard.HtmlSanitizer
+import net.thunderbird.mailguard.SanitizeOptions
 import net.thunderbird.feature.mail.message.reader.api.domain.mapper.AttachmentViewInfoMapper
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCard
@@ -84,6 +87,9 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
 
     private var isShowingPictures = false
     private var currentHtmlText: String? = null
+    private var rawHtmlText: String? = null
+    private val htmlSanitizer = HtmlSanitizer()
+    private val mailGuardPreferences by lazy { MailGuardPreferences(context) }
     private val attachmentViewMap = mutableMapOf<AttachmentViewInfo, AttachmentView>()
     private val attachments = mutableMapOf<Uri, AttachmentViewInfo>()
     private var attachmentCallback: AttachmentViewCallback? = null
@@ -466,8 +472,13 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
             }
         }
 
-        val textToDisplay = messageText
-            ?: displayHtml.wrapStatusMessage(context.getString(R.string.webview_empty_message))
+        val textToDisplay = if (messageText != null && !renderPlainFormat) {
+            rawHtmlText = messageText
+            sanitizeForReader(html = messageText, allowRemoteContent = isShowingPictures)
+        } else {
+            rawHtmlText = null
+            messageText ?: displayHtml.wrapStatusMessage(context.getString(R.string.webview_empty_message))
+        }
 
         displayHtmlContentWithInlineAttachments(
             htmlText = textToDisplay,
@@ -492,8 +503,36 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
         messageContentView.displayHtmlContentWithInlineAttachments(htmlText, attachmentResolver, onPageFinishedListener)
     }
 
+    /**
+     * Mail Guard reader pipeline: CSS sandbox, script/event-handler removal and tracker blocking.
+     * Remote resources stay blocked until the user explicitly chooses to show pictures.
+     */
+    private fun sanitizeForReader(html: String, allowRemoteContent: Boolean): String {
+        val preferences = mailGuardPreferences
+        if (!preferences.sanitizeInReader) return html
+        return try {
+            val options = SanitizeOptions(
+                allowRemoteImages = allowRemoteContent,
+                allowRemoteCss = allowRemoteContent,
+                allowForms = false,
+                allowSvg = false,
+                allowDataImages = true,
+                stripScripts = true,
+            )
+            htmlSanitizer.sanitize(html, options).html
+        } catch (e: RuntimeException) {
+            html
+        }
+    }
+
     private fun refreshDisplayedContent() {
-        val htmlText = checkNotNull(currentHtmlText)
+        val rawHtml = rawHtmlText
+        val htmlText = if (rawHtml != null) {
+            sanitizeForReader(html = rawHtml, allowRemoteContent = isShowingPictures)
+        } else {
+            checkNotNull(currentHtmlText)
+        }
+        currentHtmlText = htmlText
 
         messageContentView.displayHtmlContentWithInlineAttachments(
             htmlText = htmlText,
@@ -573,6 +612,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
         attachmentsContainer.removeAllViews()
 
         currentHtmlText = null
+        rawHtmlText = null
         currentAttachmentResolver = null
 
         /*

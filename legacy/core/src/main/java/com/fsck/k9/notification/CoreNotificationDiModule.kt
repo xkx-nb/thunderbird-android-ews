@@ -91,6 +91,7 @@ internal val coreNotificationDiModule = module {
             newMailNotificationManager = get(),
             summaryNotificationCreator = get(),
             singleMessageNotificationCreator = get(),
+            context = androidApplication(),
         )
     }
     single {

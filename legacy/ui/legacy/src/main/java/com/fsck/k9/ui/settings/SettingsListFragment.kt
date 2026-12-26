@@ -98,6 +98,12 @@ class SettingsListFragment : Fragment(), ItemTouchCallback {
                 icon = Icons.Outlined.Settings,
             )
 
+            addAction(
+                text = getString(R.string.mail_guard_title),
+                navigationAction = R.id.action_settingsListScreen_to_mailGuardScreen,
+                icon = Icons.Outlined.Security,
+            )
+
             addSection(title = getString(R.string.accounts_title)) {
                 val isDraggable = accounts.size > 1
                 for (account in accounts) {

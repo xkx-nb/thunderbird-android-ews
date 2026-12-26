@@ -40,6 +40,9 @@ dependencies {
     implementation(projects.feature.mail.message.export.api)
     implementation(projects.feature.mail.message.reader.api)
 
+    implementation(projects.library.mailGuard)
+    implementation(projects.mail.protocols.ews)
+
     compileOnly(projects.mail.protocols.imap)
 
     implementation(projects.plugins.openpgpApiLib.openpgpApi)
